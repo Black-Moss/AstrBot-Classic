@@ -24,32 +24,50 @@ jobs:
             image: quay.io/pypa/manylinux_2_28_i686
             python: /opt/python/cp312-cp312/bin/python3.12
             installer: scripts/install-i686.sh
-    # GitHub-hosted runners are x86_64, but Linux runs 32-bit userlands natively.
-    # The manylinux image provides an i686 CPython 3.12 and the build toolchain.
     runs-on: ubuntu-24.04
-    container: ${{ matrix.image }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Verify architecture
-        shell: bash
-        run: |
-          actual="$(uname -m)"
-          echo "Container architecture: $actual"
-          test "$actual" = "${{ matrix.arch }}"
-
-      - name: Install AstrBot natively
+      - name: Build and verify in ${{ matrix.arch }} container
         shell: bash
         env:
-          ASTRBOT_PYTHON_BIN: ${{ matrix.python }}
-          ASTRBOT_PIP_INDEX_URL: https://pypi.org/simple
-        run: bash "${{ matrix.installer }}"
-
-      - name: Startup smoke check
-        shell: bash
+          IMAGE: ${{ matrix.image }}
+          PYTHON_BIN: ${{ matrix.python }}
+          TARGET_ARCH: ${{ matrix.arch }}
+          INSTALLER: ${{ matrix.installer }}
         run: |
-          "$HOME/.local/astrbot-i686/venv/bin/python" scripts/smoke_startup_check.py
+          set -euo pipefail
+          # A job-level `container:` cannot be used here: GitHub injects x64
+          # Node for JS actions, which does not run on a 32-bit userland.
+          # The source is mounted read-only so container-root files never leak
+          # into the workspace and break the post-checkout cleanup.
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/src:ro" \
+            --env HOME=/root \
+            --env PYTHON_BIN="$PYTHON_BIN" \
+            --env TARGET_ARCH="$TARGET_ARCH" \
+            --env INSTALLER="$INSTALLER" \
+            --env ASTRBOT_PYTHON_BIN="$PYTHON_BIN" \
+            --env ASTRBOT_PIP_INDEX_URL=https://pypi.org/simple \
+            --env ASTRBOT_RUSTUP_MIRROR=https://static.rust-lang.org \
+            "$IMAGE" \
+            bash -c '
+              set -euo pipefail
+              cp -a /src /workspace
+              cd /workspace
+              actual="$(uname -m)"
+              echo "Container architecture: $actual"
+              test "$actual" = "$TARGET_ARCH"
+              # Reuse the manylinux OpenSSL when it ships static libraries.
+              for prefix in /opt/_internal/openssl-*; do
+                if [ -f "$prefix/lib/libssl.a" ]; then
+                  export ASTRBOT_OPENSSL_DIR="$prefix"
+                fi
+              done
+              bash "$INSTALLER"
+              "$HOME/.local/astrbot-i686/venv/bin/python" scripts/smoke_startup_check.py
+            '
 
       - name: Package source bundle
         shell: bash
