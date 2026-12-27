@@ -59,12 +59,12 @@ jobs:
               actual="$(uname -m)"
               echo "Container architecture: $actual"
               test "$actual" = "$TARGET_ARCH"
-              # Reuse the manylinux OpenSSL when it ships static libraries.
-              for prefix in /opt/_internal/openssl-*; do
-                if [ -f "$prefix/lib/libssl.a" ]; then
-                  export ASTRBOT_OPENSSL_DIR="$prefix"
-                fi
-              done
+              # The manylinux image ships runtime OpenSSL only; install the
+              # headers so cryptography links the system 1.1.1k (>= 1.1.1e)
+              # instead of building OpenSSL from source.
+              if ! pkg-config --atleast-version=1.1.1e openssl 2>/dev/null; then
+                dnf install -y openssl-devel >/dev/null
+              fi
               bash "$INSTALLER"
               "$HOME/.local/astrbot-i686/venv/bin/python" scripts/smoke_startup_check.py
             '
