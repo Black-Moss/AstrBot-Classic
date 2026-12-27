@@ -296,11 +296,11 @@ trap 'if [ -n "$install_temp_dir" ]; then rm -rf -- "$install_temp_dir"; fi' EXI
 case "$(uname -s):$(uname -m)" in
   Linux:i?86)
     install_temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/astrbot-install.XXXXXX")"
-    i686_installer="${ASTRBOT_I686_INSTALLER_URL:-https://raw.githubusercontent.com/Black-Moss/AstrBot-Classic/i686/scripts/install-i686.sh}"
+    i686_installer="${ASTRBOT_I686_INSTALLER_URL:-https://github.com/Black-Moss/AstrBot-Classic/raw/refs/heads/linux/i686/scripts/install-i686.sh}"
     info 'Detected 32-bit x86 Linux; using the native i686 installer.'
     if ! download "$i686_installer" "$install_temp_dir/install-i686.sh"; then
       if [ -n "${ASTRBOT_I686_INSTALLER_URL:-}" ] || \
-         ! download 'https://cdn.jsdelivr.net/gh/Black-Moss/AstrBot-Classic@i686/scripts/install-i686.sh' "$install_temp_dir/install-i686.sh"; then
+         ! download 'https://raw.githubusercontent.com/Black-Moss/AstrBot-Classic/linux/i686/scripts/install-i686.sh' "$install_temp_dir/install-i686.sh"; then
         err "Failed to download the i686 installer: $i686_installer"
         exit 1
       fi

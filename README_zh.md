@@ -85,7 +85,7 @@ irm https://docs.astrbot.app/install.ps1 | iex
 在 32 位 x86 Linux（`i386`～`i686`）上，仓库内的 `docs/public/install.sh` 会自动识别架构并切换到原生 i686 安装流程：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Black-Moss/AstrBot-Classic/i686/docs/public/install.sh | bash
+curl -fsSL https://github.com/Black-Moss/AstrBot-Classic/raw/refs/heads/linux/i686/docs/public/install.sh | bash
 ```
 
 若使用本地源码检出，可运行：

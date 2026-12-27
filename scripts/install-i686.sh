@@ -13,7 +13,7 @@ PREFIX="${ASTRBOT_I686_PREFIX:-$HOME/.local/astrbot-i686}"
 SOURCE_DIR="${ASTRBOT_SOURCE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 PIP_INDEX_URL="${ASTRBOT_PIP_INDEX_URL:-https://pypi.org/simple}"
 PYTHON_MIRROR="${ASTRBOT_PYTHON_MIRROR:-https://mirrors.huaweicloud.com/python}"
-SOURCE_URL="${ASTRBOT_SOURCE_URL:-https://codeload.github.com/Black-Moss/AstrBot-Classic/tar.gz/refs/heads/i686}"
+SOURCE_URL="${ASTRBOT_SOURCE_URL:-https://codeload.github.com/Black-Moss/AstrBot-Classic/tar.gz/refs/heads/linux/i686}"
 WITH_PILLOW=0
 
 for arg in "$@"; do

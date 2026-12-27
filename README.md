@@ -83,7 +83,7 @@ irm https://docs.astrbot.app/install.ps1 | iex
 On 32-bit x86 Linux (`i386`–`i686`), `docs/public/install.sh` detects the architecture automatically and switches to the native i686 installer:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Black-Moss/AstrBot-Classic/i686/docs/public/install.sh | bash
+curl -fsSL https://github.com/Black-Moss/AstrBot-Classic/raw/refs/heads/linux/i686/docs/public/install.sh | bash
 ```
 
 From a local checkout:

@@ -6,7 +6,7 @@ on:
       - "v*"
   pull_request:
     branches:
-      - i686
+      - linux/i686
   workflow_dispatch:
 
 permissions:
