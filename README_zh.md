@@ -80,6 +80,24 @@ irm https://docs.astrbot.app/install.ps1 | iex
 
 后续升级请运行 `uv tool upgrade astrbot --python 3.12`。
 
+### 32 位 x86 Linux（i686）
+
+在 32 位 x86 Linux（`i386`～`i686`）上，仓库内的 `docs/public/install.sh` 会自动识别架构并切换到原生 i686 安装流程：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Black-Moss/AstrBot-Classic/i686/docs/public/install.sh | bash
+```
+
+若使用本地源码检出，可运行：
+
+```bash
+bash scripts/install-i686.sh
+# 可选：从源码编译 Pillow 以启用图像处理
+bash scripts/install-i686.sh --with-pillow
+```
+
+首次安装需要 `gcc`、`make` 以及 `curl` 或 `wget`，并会花费较长时间，因为需要从源码编译 CPython 3.12、Rust、OpenSSL 3.0（系统 OpenSSL 过旧时）和 `cryptography`。没有 i686 wheel 的可选功能（向量检索、xls/xlsx 解析、FishAudio TTS、SILK、PDF 技能）会被跳过；未传入 `--with-pillow` 时图像处理保持禁用。
+
 ### Docker 部署
 
 适合熟悉容器、需要更稳定的生产环境部署方式的用户。

@@ -1318,3 +1318,12 @@ async def test_image_base64_data_degrades_download_http_error(tmp_path, monkeypa
     monkeypatch.setattr(media_utils, "download_file", AsyncMock(side_effect=boom))
     with pytest.raises(RuntimeError, match="unexpected"):
         await resolve(url, media_type="image")
+
+
+def test_missing_pillow_is_recoverable(monkeypatch):
+    monkeypatch.setitem(sys.modules, "PIL", None)
+    with pytest.raises(ImportError, match="install-i686.sh"):
+        media_utils._load_pillow()
+    assert media_utils.is_recoverable_image_error(
+        ImportError("Pillow is not installed")
+    )

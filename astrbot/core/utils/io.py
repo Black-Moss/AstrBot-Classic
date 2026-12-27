@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import base64
 import inspect
 import logging
@@ -8,13 +10,15 @@ import ssl
 import time
 import uuid
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from urllib.parse import unquote, urlparse
 
 import aiohttp
 import certifi
 import psutil
-from PIL import Image
+
+if TYPE_CHECKING:
+    from PIL import Image
 
 from .astrbot_path import get_astrbot_temp_path
 
@@ -101,6 +105,12 @@ def save_temp_img(img: Image.Image | bytes) -> str:
     # 获得时间戳
     timestamp = f"{int(time.time())}_{uuid.uuid4().hex[:8]}"
     p = os.path.join(temp_dir, f"io_temp_img_{timestamp}.jpg")
+
+    if isinstance(img, (bytes, bytearray)):
+        with open(p, "wb") as f:
+            f.write(img)
+        return p
+    from PIL import Image
 
     if isinstance(img, Image.Image):
         cast(Image.Image, img).save(p)

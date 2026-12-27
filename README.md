@@ -78,6 +78,24 @@ irm https://docs.astrbot.app/install.ps1 | iex
 # For future upgrades, please use `uv tool upgrade astrbot --python 3.12`
 ```
 
+### 32-bit x86 Linux (i686)
+
+On 32-bit x86 Linux (`i386`–`i686`), `docs/public/install.sh` detects the architecture automatically and switches to the native i686 installer:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Black-Moss/AstrBot-Classic/i686/docs/public/install.sh | bash
+```
+
+From a local checkout:
+
+```bash
+bash scripts/install-i686.sh
+# Optional: compile Pillow from source to enable image processing
+bash scripts/install-i686.sh --with-pillow
+```
+
+The first installation requires `gcc`, `make`, and `curl` or `wget`, and takes a while, as CPython 3.12, Rust, OpenSSL 3.0 (when the system OpenSSL is too old), and `cryptography` are compiled from source. Optional features without i686 wheels (vector search, xls/xlsx parsing, FishAudio TTS, SILK, PDF skill) are skipped; image processing stays disabled unless `--with-pillow` is passed.
+
 ### Docker Deployment
 
 For users familiar with containers and looking for a more stable, production-ready deployment method.

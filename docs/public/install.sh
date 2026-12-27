@@ -291,6 +291,25 @@ download() {
 install_temp_dir=''
 trap 'if [ -n "$install_temp_dir" ]; then rm -rf -- "$install_temp_dir"; fi' EXIT
 
+# On 32-bit x86 Linux, python-build-standalone has no CPython 3.12 and several
+# native dependencies lack i686 wheels. Delegate to the dedicated i686 installer.
+case "$(uname -s):$(uname -m)" in
+  Linux:i?86)
+    install_temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/astrbot-install.XXXXXX")"
+    i686_installer="${ASTRBOT_I686_INSTALLER_URL:-https://raw.githubusercontent.com/Black-Moss/AstrBot-Classic/i686/scripts/install-i686.sh}"
+    info 'Detected 32-bit x86 Linux; using the native i686 installer.'
+    if ! download "$i686_installer" "$install_temp_dir/install-i686.sh"; then
+      if [ -n "${ASTRBOT_I686_INSTALLER_URL:-}" ] || \
+         ! download 'https://cdn.jsdelivr.net/gh/Black-Moss/AstrBot-Classic@i686/scripts/install-i686.sh' "$install_temp_dir/install-i686.sh"; then
+        err "Failed to download the i686 installer: $i686_installer"
+        exit 1
+      fi
+    fi
+    ASTRBOT_PIP_INDEX_URL="$pypi_index_url" bash "$install_temp_dir/install-i686.sh"
+    exit 0
+    ;;
+esac
+
 install_uv() {
   info "$(message InstallingUv)"
   install_temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/astrbot-install.XXXXXX")"

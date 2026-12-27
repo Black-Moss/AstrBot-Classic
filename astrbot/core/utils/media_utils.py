@@ -4,6 +4,8 @@ Provides shared media reference materialization, format conversion, duration
 probing, and image compression helpers.
 """
 
+from __future__ import annotations
+
 import asyncio
 import base64
 import binascii
@@ -22,13 +24,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TypeAlias
+from types import ModuleType
+from typing import TYPE_CHECKING, TypeAlias
 from urllib.parse import unquote, urlparse, urlsplit
 from urllib.request import url2pathname
 
 from aiohttp import ClientError
-from PIL import Image as PILImage
-from PIL import ImageOps
 
 from astrbot import logger
 from astrbot.core.utils.astrbot_path import get_astrbot_temp_path
@@ -38,6 +39,33 @@ from astrbot.core.utils.tencent_record_helper import (
     tencent_silk_to_wav,
     wav_to_tencent_silk,
 )
+
+if TYPE_CHECKING:
+    from PIL import Image as PILImage
+
+
+def _load_pillow() -> tuple[ModuleType, ModuleType]:
+    """Import Pillow lazily so the core can start on platforms without it.
+
+    Pillow ships no i686 wheels for recent releases, so 32-bit x86 hosts may run
+    AstrBot without it. Image helpers call this on demand and degrade gracefully
+    when Pillow is absent; everything else keeps working.
+
+    Returns:
+        The ``PIL.Image`` and ``PIL.ImageOps`` modules.
+
+    Raises:
+        ImportError: Pillow is not installed.
+    """
+    try:
+        from PIL import Image, ImageOps
+    except ImportError as exc:
+        raise ImportError(
+            "Pillow is required for image processing but is not installed. "
+            "On 32-bit x86 Linux, run `scripts/install-i686.sh --with-pillow` to build it from source."
+        ) from exc
+    return Image, ImageOps
+
 
 IMAGE_COMPRESS_DEFAULT_MAX_SIZE = 1280
 IMAGE_COMPRESS_DEFAULT_QUALITY = 95
@@ -1353,6 +1381,7 @@ def is_recoverable_image_error(error: Exception) -> bool:
             struct.error,
             ClientError,
             DownloadFileHTTPError,
+            ImportError,
         ),
     )
 
@@ -1433,6 +1462,7 @@ def _encode_image_frame_bytes(
     Raises:
         ValueError: The image cannot fit the byte limit even at one pixel.
     """
+    PILImage, ImageOps = _load_pillow()
     ImageOps.exif_transpose(image, in_place=True)
     has_alpha = "A" in image.getbands() or "transparency" in image.info
     icc_profile = image.info.get("icc_profile")
@@ -1505,6 +1535,7 @@ def _prepare_model_image_sync(source_bytes: bytes, max_size: int) -> tuple[bytes
     Returns:
         Encoded image bytes and whether they represent an animation montage.
     """
+    PILImage, _ = _load_pillow()
     with PILImage.open(io.BytesIO(source_bytes)) as image:
         if getattr(image, "n_frames", 1) > 1:
             return _extract_animation_montage_sync(image, max_size), True
@@ -1546,6 +1577,7 @@ def _extract_animation_montage_sync(image: PILImage.Image, max_size: int) -> byt
     Returns:
         JPEG bytes below the byte limit, with unused cells left white.
     """
+    PILImage, ImageOps = _load_pillow()
     total_frames = getattr(image, "n_frames", 1)
     # APNG's independent default image is a cover, not an animation frame.
     first_frame = 1 if image.info.get("default_image", False) else 0
@@ -2142,6 +2174,7 @@ async def ensure_jpeg(image_path: str, output_path: str | None = None) -> str:
     if not image_path:
         return image_path
 
+    PILImage, _ = _load_pillow()
     source_path = Path(image_path)
     if not source_path.exists():
         return image_path
@@ -2376,6 +2409,7 @@ def _compress_image_sync(
     Returns:
         The compressed image path, or ``None`` when the image should be kept as-is.
     """
+    PILImage, _ = _load_pillow()
     fp = io.BytesIO(source) if isinstance(source, bytes) else source
     with PILImage.open(fp) as opened_img:
         converted_img: PILImage.Image | None = None
@@ -2440,6 +2474,7 @@ async def compress_image(
     optimize = IMAGE_COMPRESS_DEFAULT_OPTIMIZE
     min_file_size_bytes = int(IMAGE_COMPRESS_DEFAULT_MIN_FILE_SIZE_MB * 1024 * 1024)
     image_source: bytes | Path | None = None
+    PILImage, _ = _load_pillow()
 
     def _exceeds_max_size(source: bytes | Path) -> bool:
         try:

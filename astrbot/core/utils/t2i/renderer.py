@@ -1,13 +1,28 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from astrbot import logger
 
-from .local_strategy import LocalRenderStrategy
 from .network_strategy import NetworkRenderStrategy
+
+if TYPE_CHECKING:
+    from .local_strategy import LocalRenderStrategy
 
 
 class HtmlRenderer:
     def __init__(self, endpoint_url: str | None = None) -> None:
         self.network_strategy = NetworkRenderStrategy(endpoint_url)
-        self.local_strategy = LocalRenderStrategy()
+        self._local_strategy: LocalRenderStrategy | None = None
+
+    @property
+    def local_strategy(self) -> LocalRenderStrategy:
+        """Create the Pillow-backed local renderer on first use."""
+        if self._local_strategy is None:
+            from .local_strategy import LocalRenderStrategy
+
+            self._local_strategy = LocalRenderStrategy()
+        return self._local_strategy
 
     async def initialize(self) -> None:
         await self.network_strategy.initialize()
